@@ -54,6 +54,14 @@ services:
     #   postgres, gitlab) laufen sonst mit und werden nirgends abgefragt.
     # - mem_limit 5g: laeuft GitLab trotzdem voll, trifft der OOM-Killer nur
     #   diesen Container, nicht den Rest der VM.
+    #
+    # monitoring_whitelist (22.11.2026): Pulse fragt nach jedem GitLab-Update
+    # /-/readiness?all=1 ab (mi/pulse pulse/updates/selfupdate.py,
+    # gitlab_readiness) — aus dem Pulse-Container 172.16.233.100 (VLAN 233,
+    # geroutet ohne NAT) direkt an http://172.16.219.101. Ohne Eintrag
+    # antwortet GitLab 404 und nur die Fassung zaehlt. Nur diese eine Adresse,
+    # nicht NPM (sonst waere die Probe fuer alle ueber den Proxy offen);
+    # 127.0.0.0/8 und ::1/128 sind die Vorgabe (Healthcheck unten).
     environment:
       GITLAB_OMNIBUS_CONFIG: |
         external_url 'https://gitlab.scherzinger.cloud'
@@ -66,6 +74,7 @@ services:
         puma['worker_processes'] = 0
         sidekiq['concurrency'] = 10
         prometheus_monitoring['enable'] = false
+        gitlab_rails['monitoring_whitelist'] = ['127.0.0.0/8', '::1/128', '172.16.233.100/32']
       TZ: Europe/Zurich
     volumes:
       - gitlab-config:/etc/gitlab
